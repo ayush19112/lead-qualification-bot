@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Get a Quote</title>
+  <style>
+    :root { --ink:#1d2330; --muted:#5b6474; --line:#d8dde6; --accent:#2f6fed; --bg:#f6f7fb; --card:#fff; }
+    @media (prefers-color-scheme: dark) {
+      :root { --ink:#e8ebf2; --muted:#9aa3b2; --line:#2e3644; --accent:#6d9bff; --bg:#141821; --card:#1c222d; }
+    }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--ink); }
+    main { max-width: 560px; margin: 40px auto; padding: 0 16px; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:24px; }
+    h1 { font-size: 22px; margin: 0 0 6px; }
+    p.sub { margin: 0 0 20px; color: var(--muted); }
+    label { display:block; font-size:14px; margin: 14px 0 6px; font-weight:600; }
+    input, select, textarea { width:100%; padding:10px 12px; font:inherit; color:var(--ink); background:var(--bg); border:1px solid var(--line); border-radius:8px; }
+    textarea { min-height: 90px; resize: vertical; }
+    .row { display:grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 480px) { .row { grid-template-columns: 1fr; } }
+    button { margin-top: 20px; width:100%; padding:12px; font:inherit; font-weight:600; color:#fff; background:var(--accent); border:0; border-radius:8px; cursor:pointer; }
+    button:disabled { opacity:.6; cursor:default; }
+    #result { margin-top: 18px; padding: 14px; border-radius: 8px; border:1px solid var(--line); display:none; }
+    #result.error { color:#c0392b; }
+  </style>
+</head>
+<body>
+<main>
+  <div class="card">
+    <h1>Tell us about your project</h1>
+    <p class="sub">Answer a few quick questions and we'll get back to you.</p>
+    <form id="lead-form" novalidate>
+      <label for="name">Your name *</label>
+      <input id="name" name="name" required maxlength="100" autocomplete="name">
+
+      <label for="email">Work email *</label>
+      <input id="email" name="email" type="email" required maxlength="254" autocomplete="email">
+
+      <label for="company">Company</label>
+      <input id="company" name="company" maxlength="100" autocomplete="organization">
+
+      <div class="row">
+        <div>
+          <label for="role">Your role</label>
+          <select id="role" name="role">
+            <option value="">Select…</option>
+            <option value="owner">Founder / owner</option>
+            <option value="decision_maker">Decision maker</option>
+            <option value="influencer">Team member / influencer</option>
+          </select>
+        </div>
+        <div>
+          <label for="company_size">Company size</label>
+          <select id="company_size" name="company_size">
+            <option value="">Select…</option>
+            <option value="1_10">1–10</option>
+            <option value="11_50">11–50</option>
+            <option value="51_200">51–200</option>
+            <option value="200_plus">200+</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="budget">Budget</label>
+          <select id="budget" name="budget">
+            <option value="">Select…</option>
+            <option value="under_500">Under $500</option>
+            <option value="500_2000">$500 – $2,000</option>
+            <option value="2000_10000">$2,000 – $10,000</option>
+            <option value="over_10000">Over $10,000</option>
+          </select>
+        </div>
+        <div>
+          <label for="timeline">When do you want to start?</label>
+          <select id="timeline" name="timeline">
+            <option value="">Select…</option>
+            <option value="this_month">This month</option>
+            <option value="1_3_months">In 1–3 months</option>
+            <option value="3_6_months">In 3–6 months</option>
+            <option value="exploring">Just exploring</option>
+          </select>
+        </div>
+      </div>
+
+      <label for="need">What do you need built? Describe the problem and what success looks like.</label>
+      <textarea id="need" name="need" maxlength="1000"></textarea>
+
+      <button type="submit" id="submit">Send</button>
+    </form>
+    <div id="result" role="status"></div>
+  </div>
+</main>
+
+<script>
+  const form = document.getElementById("lead-form");
+  const result = document.getElementById("result");
+  const button = document.getElementById("submit");
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    result.style.display = "none";
+    result.classList.remove("error");
+
+    if (!form.name.value.trim() || !form.email.value.trim()) {
+      showError("Please fill in your name and email.");
+      return;
+    }
+
+    const payload = Object.fromEntries(new FormData(form).entries());
+    button.disabled = true;
+    button.textContent = "Sending…";
+
+    try {
+      const res = await fetch("/submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        const detail = Array.isArray(data.detail) ? data.detail[0].msg : data.detail;
+        showError(detail || "Something went wrong. Please try again.");
+        return;
+      }
+      result.textContent = data.message;
+      result.style.display = "block";
+      form.reset();
+    } catch {
+      showError("Network error. Please try again.");
+    } finally {
+      button.disabled = false;
+      button.textContent = "Send";
+    }
+  });
+
+  function showError(message) {
+    result.textContent = message;
+    result.classList.add("error");
+    result.style.display = "block";
+  }
+</script>
+</body>
+</html>
